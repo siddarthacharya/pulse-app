@@ -32,6 +32,8 @@ fun LoginScreen(state: AuthUiState, vm: AuthViewModel, onContinue: () -> Unit) {
         )
         Spacer(Modifier.height(30.dp))
         Text("PHONE NUMBER", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Text("Enter your 10-digit Indian mobile number.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = state.phone,
@@ -39,7 +41,7 @@ fun LoginScreen(state: AuthUiState, vm: AuthViewModel, onContinue: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("10-digit mobile number") },
             leadingIcon = { Text("+91", fontWeight = FontWeight.SemiBold) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             isError = state.error != null
@@ -48,7 +50,7 @@ fun LoginScreen(state: AuthUiState, vm: AuthViewModel, onContinue: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = onContinue,
-            enabled = !state.loading,
+            enabled = !state.loading && state.phone.length == 10,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
@@ -99,7 +101,7 @@ fun OtpScreen(state: AuthUiState, vm: AuthViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(28.dp))
         Text("Verify your number", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Enter the 6-digit code generated for ${state.phone}.",
+            "Enter the 6-digit code generated for +91 ${state.phone}.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(28.dp))
@@ -115,33 +117,6 @@ fun OtpScreen(state: AuthUiState, vm: AuthViewModel, onBack: () -> Unit) {
             isError = state.error != null
         )
         ErrorText(state.error)
-
-        if (!state.devOtp.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(
-                        "DEMO CODE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Text(
-                        state.devOtp.chunked(3).joinToString(" "),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Text(
-                        "Also shown in your local notification.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        }
 
         Spacer(Modifier.height(12.dp))
         TextButton(
@@ -177,9 +152,9 @@ fun OtpScreen(state: AuthUiState, vm: AuthViewModel, onBack: () -> Unit) {
 private fun BrandMark() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(12.dp)) {
-            Text("P", modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+            Text("〰", modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
         }
-        Text("PULSE", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("Pulse", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
     }
 }
 

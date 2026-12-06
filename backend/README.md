@@ -1,127 +1,288 @@
-# Pulse Backend (Node.js 24)
+# Pulse – Audio Call Mock Application
 
-A small Express + TypeScript backend for the Pulse paid audio-call assessment. It uses an **in-memory store** to avoid native database build dependencies. This is suitable for the assessment's local demo; data resets whenever the server restarts.
+Pulse is an Android application that simulates paid audio calls using a wallet-based billing system. Users can log in using mock OTP authentication, add wallet credits, and start a call with a listener.
 
-## Requirements
+The backend manages authentication, wallet balance, call sessions, and billing. Audio functionality is mocked; no real audio or WebRTC integration is used.
 
-- Node.js 22 or newer (tested target: Node.js 24.x)
+## Tech Stack
+
+### Android Application
+
+- Kotlin
+- Jetpack Compose
+- Android Studio
+- Retrofit / HTTP API integration
+- DataStore for session token storage
+
+### Backend
+
+- Node.js
+- TypeScript
+- Express.js
+- JWT Authentication
+- In-memory data storage
+
+### Deployment
+
+- Backend hosted on Render
+- GitHub repository for source code
+
+## Project Structure
+
+```text
+pulse-app/
+│
+├── android/              # Android application
+│
+├── backend/              # Node.js + TypeScript backend
+│   ├── src/
+│   ├── .env.example
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── .gitignore
+└── README.md
+```
+
+## Backend Deployment
+
+The backend is hosted on Render.
+
+**Hosted Backend URL:**
+
+https://pulse-app-c6ax.onrender.com/
+
+**Health Check:**
+
+https://pulse-app-c6ax.onrender.com/health
+
+The Android application is already configured to use the hosted backend URL.
+
+## Prerequisites
+
+Install the following tools before running the application:
+
+- Android Studio
+- Android SDK
+- JDK compatible with the Android project
+- Node.js (version 22 or later recommended)
 - npm
+- Git
 
-No SQLite native module, Visual Studio C++ workload, or real SMS provider is required.
+## 1. Clone the Repository
 
-## Install and run (Windows PowerShell)
+```bash
+git clone https://github.com/siddarthacharya/pulse-app.git
+```
 
-Open PowerShell in this folder:
+Navigate to the project:
+
+```bash
+cd pulse-app
+```
+
+## 2. Run the Android Application
+
+1. Open Android Studio.
+2. Select **Open**.
+3. Choose the `android` folder from the cloned repository.
+4. Wait for Gradle synchronization to complete.
+5. Start an Android emulator or connect an Android device.
+6. Click **Run** to launch the application.
+
+### Backend URL Configuration
+
+The Android application is already configured to use the deployed Render backend.
+
+Configuration file:
+
+```text
+android/app/src/main/java/com/pulse/app/data/remote/ApiConfig.kt
+```
+
+Hosted backend configuration:
+
+```kotlin
+const val BASE_URL = "https://pulse-app-c6ax.onrender.com/"
+```
+
+### Running with a Local Backend
+
+If you want to run the backend locally instead of using Render, change the `BASE_URL` in `ApiConfig.kt`.
+
+For an Android emulator:
+
+```kotlin
+const val BASE_URL = "http://10.0.2.2:5000/"
+```
+
+For a physical Android device, use your computer's local network IP address:
+
+```kotlin
+const val BASE_URL = "http://YOUR_LOCAL_IP:5000/"
+```
+
+Make sure your Android device and computer are connected to the same network when using a local backend.
+
+## 3. Run the Backend Locally
+
+Open a terminal and navigate to the backend folder:
+
+```bash
+cd backend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+### Environment Configuration
+
+The repository includes a `.env.example` file.
+
+It contains example environment variable names and placeholder values. It does not contain actual secrets or production credentials.
+
+To configure your local environment, create a `.env` file based on `.env.example`:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, you can use:
 
 ```powershell
-node -v
-npm -v
-npm install
 Copy-Item .env.example .env
+```
+
+Update the values in `.env` for your local environment. Use a secure, private JWT secret.
+
+### Start the Backend
+
+Run the development server:
+
+```bash
 npm run dev
 ```
 
-Expected startup message:
+The backend will run locally at:
 
 ```text
-Pulse backend running at http://localhost:5000
-Seeded caller: +910000000001 | initial wallet: ₹0
-Listener: Asha (listener-asha)
-OTP delivery is MOCK ONLY. OTP is printed in this terminal.
+http://localhost:5000
 ```
 
-Check health in a browser: `http://localhost:5000/health`
-
-## Android emulator base URL
-
-Use `http://10.0.2.2:5000` in the Android emulator. `localhost` inside the emulator refers to the emulator itself, not your Windows computer.
-
-For local HTTP development only, the Android app may need `android:usesCleartextTraffic="true"` on the `<application>` element. Use HTTPS in production.
-
-## Test account and OTP login
-
-- Seeded phone: `+910000000001`
-- Initial wallet: ₹0
-- Listener: Asha (`listener-asha`)
-- OTP: generated by the backend, printed in the backend terminal, and returned as `dev_otp` only when `NODE_ENV` is not `production`.
-- OTP expiry: 5 minutes by default; configurable with `OTP_EXPIRY_MINUTES`.
-- OTP is single-use and allows at most 5 verification attempts.
-
-Example request:
-
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri http://localhost:5000/auth/otp/request `
-  -ContentType "application/json" `
-  -Body '{"phone":"+910000000001"}'
-```
-
-Use the returned development OTP:
-
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri http://localhost:5000/auth/otp/verify `
-  -ContentType "application/json" `
-  -Body '{"phone":"+910000000001","code":"123456"}'
-```
-
-Copy the `token` from the response. For authenticated endpoints, send:
+Health check:
 
 ```text
-Authorization: Bearer YOUR_TOKEN
+http://localhost:5000/health
 ```
 
-## API endpoints
+To build the TypeScript project:
 
-| Method | Endpoint | Auth | Purpose |
-|---|---|---:|---|
-| GET | `/health` | No | Health check |
-| POST | `/auth/otp/request` | No | Generate mock OTP |
-| POST | `/auth/otp/verify` | No | Verify OTP and return JWT |
-| GET | `/wallet` | Yes | Read server wallet balance |
-| POST | `/wallet/topups` | Yes | Mock top-up |
-| GET | `/calls/listeners` | Yes | Get seeded listener |
-| POST | `/calls` | Yes | Start call with listener |
-| POST | `/calls/:id/heartbeat` | Yes | Update billing and call state |
-| POST | `/calls/:id/end` | Yes | End call |
-
-### Top up wallet
-
-```json
-{ "amount": 5 }
-```
-
-### Start a call
-
-```json
-{ "listener_id": "listener-asha" }
-```
-
-### Billing decision
-
-The backend debits ₹1 when the call connects (the first started minute). It then uses server elapsed time and charges only when the number of started minutes increases. Thus 15-second and 30-second heartbeats in the same minute do not double-charge; 61 seconds requires a second rupee. Heartbeats should be sent approximately every 15 seconds. When the wallet reaches zero, the server ends the call and does not debit below zero.
-
-The client must display the wallet balance and elapsed time returned by the server. It must not calculate or decide charges locally.
-
-## Tests
-
-```powershell
-npm test
-```
-
-The tests cover started-minute calculations, duplicate heartbeats within a minute, and no further debit after the wallet is exhausted.
-
-## Build
-
-```powershell
+```bash
 npm run build
+```
+
+To start the compiled backend:
+
+```bash
 npm start
 ```
 
-## Important limitations
+## 4. Test Account
 
-- The in-memory store is intentionally simple for the assessment. All users, OTPs, wallet balances, and calls are lost when the process restarts.
-- Top-up is mocked; no payment gateway is connected.
-- OTP is mocked; no SMS is sent.
-- Audio/media is mocked; no WebRTC or real audio provider is integrated.
-- Use HTTPS, a persistent database, hashed OTP storage, stronger rate limiting, and a managed secret in a production system.
+The backend includes a seeded caller account:
+
+| Field                  | Value         |
+| ---------------------- | ------------- |
+| Phone Number           | +910000000001 |
+| Initial Wallet Balance | ₹0            |
+| Listener               | Asha          |
+| Listener ID            | listener-asha |
+
+OTP authentication is mocked for assessment purposes. No real SMS provider is integrated. During local development, the mock OTP is printed in the backend terminal.
+
+Add wallet credits using the mock top-up functionality before starting a call.
+
+## 5. Application Features
+
+- Mock OTP authentication
+- JWT-based authentication
+- Wallet balance management
+- Mock wallet top-ups
+- Listener listing
+- Start and end calls
+- Live call duration display
+- Server-side wallet billing
+- Automatic call termination when wallet balance is exhausted
+- Duplicate heartbeat protection against repeated billing for the same started minute
+- Logout functionality
+- Back navigation and active-call exit confirmation
+
+## 6. Billing Logic
+
+The backend is the source of truth for wallet balance and call billing.
+
+- ₹1 is charged for each started minute.
+- The first minute is charged when the call connects.
+- Additional minutes are charged through heartbeat requests.
+- The Android application sends heartbeat requests approximately every 15 seconds.
+- Repeated heartbeats within an already billed minute do not cause duplicate charges.
+- The call automatically ends when the wallet balance is insufficient for the next charge.
+
+Example:
+
+| Call Duration | Total Charge |
+| ------------- | -----------: |
+| 30 seconds    |           ₹1 |
+| 60 seconds    |           ₹1 |
+| 61 seconds    |           ₹2 |
+| 120 seconds   |           ₹2 |
+| 121 seconds   |           ₹3 |
+
+## 7. API Endpoints
+
+| Method | Endpoint               | Description             |
+| ------ | ---------------------- | ----------------------- |
+| POST   | `/auth/otp/request`    | Request OTP             |
+| POST   | `/auth/otp/verify`     | Verify OTP              |
+| GET    | `/wallet`              | Get wallet balance      |
+| POST   | `/wallet/topups`       | Add mock wallet credits |
+| GET    | `/calls/listeners`     | Get available listeners |
+| POST   | `/calls`               | Start a call            |
+| POST   | `/calls/:id/heartbeat` | Send call heartbeat     |
+| POST   | `/calls/:id/end`       | End a call              |
+| GET    | `/health`              | Backend health check    |
+
+Authenticated endpoints require a valid JWT token.
+
+## 8. Running Tests
+
+From the backend directory:
+
+```bash
+npm test
+```
+
+The tests cover the billing and call behaviour configured in the project.
+
+## 9. Important Notes
+
+- This is a mock audio-call application created for an engineering assessment.
+- No actual audio connection or SMS delivery is implemented.
+- Wallet top-ups are simulated; no real payments are processed.
+- The backend currently uses in-memory storage. Data may reset when the server restarts or redeploys.
+- The `.env.example` file is safe to share because it contains placeholders, not actual secrets.
+- Do not commit your actual `.env` file, JWT secrets, or other credentials.
+- The Android application can use either the deployed Render backend or a locally running backend by changing the base URL.
+
+## 10. Author
+
+**Siddartha Acharya**
+
+GitHub: https://github.com/siddarthacharya
+
+---
+
+**Pulse – Mock Audio Call Application**

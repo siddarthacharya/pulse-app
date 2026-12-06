@@ -99,8 +99,6 @@ fun PulseApp() {
             if (returnToPreviousAfterCall) {
                 returnToPreviousAfterCall = false
                 if (backStack.lastOrNull() == Route.CALL) popRoute()
-            } else if (route == Route.CALL) {
-                resetTo(Route.WALLET)
             }
         }
     }
@@ -205,7 +203,8 @@ fun PulseApp() {
         Route.CALL -> ActiveCallScreen(
             state = call,
             onEndCall = { callVm.endCall() },
-            onBackToListeners = { popRoute() }
+            onBackToListeners = { resetTo(Route.WALLET) },
+            onCallAgain = { callVm.startCall("listener-asha") }
         )
     }
 }

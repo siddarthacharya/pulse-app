@@ -35,8 +35,17 @@ class AuthViewModel(private val repository: PulseRepository) : ViewModel() {
     }
 
     fun updatePhone(value: String) {
+        // The +91 prefix is displayed separately in LoginScreen, so store only
+        // the 10-digit local mobile number here.
+        val digits = value.filter(Char::isDigit)
+        // Also handle Android autofill/paste values that already include 91.
+        val localNumber = if (digits.length == 12 && digits.startsWith("91")) {
+            digits.drop(2)
+        } else {
+            digits
+        }
         _state.value = _state.value.copy(
-            phone = value.filter { it.isDigit() || it == '+' }.take(16),
+            phone = localNumber.take(10),
             error = null
         )
     }
@@ -49,23 +58,18 @@ class AuthViewModel(private val repository: PulseRepository) : ViewModel() {
     }
 
     private fun normalizedPhone(input: String): String {
-        val value = input.trim().replace(Regex("[\\s()-]"), "")
-        return when {
-            value.startsWith("+") -> value
-            value.startsWith("91") && value.length == 12 -> "+$value"
-            value.length == 10 -> "+91$value"
-            else -> value
-        }
+        // Login accepts exactly 10 local digits; add India's country code once.
+        val digits = input.filter(Char::isDigit)
+        return if (digits.length == 10) "+91$digits" else ""
     }
 
     fun requestOtp() {
         if (_state.value.loading) return
 
         val phone = normalizedPhone(_state.value.phone)
-        val digits = phone.removePrefix("+").filter(Char::isDigit)
-        if (digits.length !in 10..15) {
+        if (phone.isBlank()) {
             _state.value = _state.value.copy(
-                error = "Enter a valid phone number with country code."
+                error = "Enter a valid 10-digit mobile number."
             )
             return
         }
@@ -75,7 +79,6 @@ class AuthViewModel(private val repository: PulseRepository) : ViewModel() {
             runCatching { repository.requestOtp(phone) }
                 .onSuccess { response ->
                     _state.value = _state.value.copy(
-                        phone = phone,
                         otp = "",
                         loading = false,
                         otpRequested = true,
@@ -102,7 +105,7 @@ class AuthViewModel(private val repository: PulseRepository) : ViewModel() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, error = null)
 
-            runCatching { repository.requestOtp(current.phone) }
+            runCatching { repository.requestOtp(normalizedPhone(current.phone)) }
                 .onSuccess { response ->
                     _state.value = _state.value.copy(
                         otp = "",
@@ -145,7 +148,7 @@ class AuthViewModel(private val repository: PulseRepository) : ViewModel() {
 
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, error = null)
-            runCatching { repository.verifyOtp(current.phone, current.otp) }
+            runCatching { repository.verifyOtp(normalizedPhone(current.phone), current.otp) }
                 .onSuccess {
                     _state.value = _state.value.copy(
                         loading = false, authenticated = true, error = null
